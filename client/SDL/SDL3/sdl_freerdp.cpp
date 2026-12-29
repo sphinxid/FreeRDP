@@ -68,6 +68,7 @@
 #include "dialogs/sdl_connection_dialog_hider.hpp"
 #include "dialogs/sdl_dialogs.hpp"
 #include "dialogs/sdl_ui_theme.hpp"
+#include "launcher/sdl_launcher.hpp"
 #include "scoped_guard.hpp"
 #include "sdl_channels.hpp"
 #include "sdl_freerdp.hpp"
@@ -568,92 +569,16 @@ static void SDLCALL winpr_LogOutputFunction(void* userdata, int category, SDL_Lo
 	                      category2str(category), message);
 }
 
-static void sdl_quit()
-{
-	const auto cat = SDL_LOG_CATEGORY_APPLICATION;
-	SDL_Event ev = {};
-	ev.type = SDL_EVENT_QUIT;
-	if (!SDL_PushEvent(&ev))
-	{
-		SDL_LogError(cat, "An error occurred: %s", SDL_GetError());
-	}
-}
-
-static void SDLCALL rdp_file_cb(void* userdata, const char* const* filelist,
-                                WINPR_ATTR_UNUSED int filter)
-{
-	auto rdp = static_cast<std::string*>(userdata);
-
-	const auto cat = SDL_LOG_CATEGORY_APPLICATION;
-	if (!filelist)
-	{
-		SDL_LogError(cat, "An error occurred: %s", SDL_GetError());
-		sdl_quit();
-		return;
-	}
-	else if (!*filelist)
-	{
-		SDL_LogError(cat, "The user did not select any file.");
-		SDL_LogError(cat, "Most likely, the dialog was canceled.");
-		sdl_quit();
-		return;
-	}
-
-	while (*filelist)
-	{
-		SDL_LogError(cat, "Full path to selected file: '%s'", *filelist);
-		*rdp = *filelist;
-		filelist++;
-	}
-
-	sdl_quit();
-}
-
-[[nodiscard]] static std::string getRdpFile()
-{
-	const auto flags = SDL_INIT_VIDEO | SDL_INIT_EVENTS;
-	SDL_DialogFileFilter filters[] = { { "RDP files", "rdp;rdpw" } };
-	std::string rdp;
-
-	bool running = true;
-	if (!SDL_Init(flags))
-	{
-		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "SDL_Init failed: %s", SDL_GetError());
-		return {};
-	}
-
-	auto props = SDL_CreateProperties();
-	SDL_SetStringProperty(props, SDL_PROP_FILE_DIALOG_TITLE_STRING,
-	                      "SDL Freerdp - Open a RDP file");
-	SDL_SetBooleanProperty(props, SDL_PROP_FILE_DIALOG_MANY_BOOLEAN, false);
-	SDL_SetPointerProperty(props, SDL_PROP_FILE_DIALOG_FILTERS_POINTER, filters);
-	SDL_SetNumberProperty(props, SDL_PROP_FILE_DIALOG_NFILTERS_NUMBER, ARRAYSIZE(filters));
-	SDL_ShowFileDialogWithProperties(SDL_FILEDIALOG_OPENFILE, rdp_file_cb, &rdp, props);
-	SDL_DestroyProperties(props);
-
-	do
-	{
-		SDL_Event event = {};
-		std::ignore = SDL_PollEvent(&event);
-
-		switch (event.type)
-		{
-			case SDL_EVENT_QUIT:
-				running = false;
-				break;
-			default:
-				break;
-		}
-	} while (running);
-	SDL_Quit();
-	return rdp;
-}
-
 int main(int argc, char* argv[])
 {
 #if defined(_WIN32)
 	sdl::win32::release_transient_console();
 #endif
+
+	/* Started without a server to connect to: show the saved connections. A connection
+	 * picked there is started as a process of its own, with its .rdp file as argument. */
+	if (argc == 1)
+		return sdl::launcher::run(argv[0]);
 
 	int rc = -1;
 	RDP_CLIENT_ENTRY_POINTS clientEntryPoints = {};
@@ -671,20 +596,10 @@ int main(int argc, char* argv[])
 	auto settings = sdl->context()->settings;
 	WINPR_ASSERT(settings);
 
-	std::string rdp_file;
 	std::vector<char*> args;
 	args.reserve(WINPR_ASSERTING_INT_CAST(size_t, argc));
 	for (auto x = 0; x < argc; x++)
 		args.push_back(argv[x]);
-
-	if (argc == 1)
-	{
-		rdp_file = getRdpFile();
-		if (!rdp_file.empty())
-		{
-			args.push_back(rdp_file.data());
-		}
-	}
 
 	auto status = freerdp_client_settings_parse_command_line_ex(
 	    settings, WINPR_ASSERTING_INT_CAST(int, args.size()), args.data(), FALSE, sdl->args(),
