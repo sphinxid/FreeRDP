@@ -47,6 +47,8 @@ set(SRCS
     sdl_channels.cpp
     sdl_window.hpp
     sdl_window.cpp
+    sdl_connection_bar.hpp
+    sdl_connection_bar.cpp
     sdl_overlay.hpp
     sdl_overlay.cpp
     sdl_overlay_model.hpp

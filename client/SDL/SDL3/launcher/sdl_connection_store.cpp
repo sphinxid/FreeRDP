@@ -450,6 +450,7 @@ namespace sdl::launcher
 		c.security = Connection::SECURITY_NEGOTIATE;
 		c.graphics = Connection::GRAPHICS_AUTO;
 		c.deviceScale = 0;
+		c.pinBar = false;
 		std::vector<std::string> rest;
 		for (const auto& option : splitOptions(getString(l, optionsKey)))
 		{
@@ -483,6 +484,8 @@ namespace sdl::launcher
 			else if ((o == "/scale-device:100") || (o == "/scale-device:140") ||
 			         (o == "/scale-device:180"))
 				c.deviceScale = static_cast<int>(std::strtol(o.c_str() + 14, nullptr, 10));
+			else if ((o == "/floatbar:sticky:on") || (o == "/floatbar"))
+				c.pinBar = true;
 			else if ((o == "+home-drive") && (c.folders == Connection::FOLDERS_NONE))
 				c.folders = Connection::FOLDERS_HOME;
 			else if ((o.rfind("/drive:", 0) == 0) && (c.folders == Connection::FOLDERS_NONE) &&
@@ -623,6 +626,8 @@ namespace sdl::launcher
 		}
 		if ((c.deviceScale == 100) || (c.deviceScale == 140) || (c.deviceScale == 180))
 			options.push_back("/scale-device:" + std::to_string(c.deviceScale));
+		if (c.pinBar)
+			options.emplace_back("/floatbar:sticky:on");
 		const auto folder = trimmed(c.folderPath);
 		if (c.folders == Connection::FOLDERS_HOME)
 			options.emplace_back("+home-drive");

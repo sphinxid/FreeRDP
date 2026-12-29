@@ -1085,7 +1085,29 @@ bool SdlContext::drawToWindow(SdlWindow& window, const std::vector<SDL_Rect>& re
 			return false;
 	}
 
-	window.updateSurface((&window == overlayWindow()) ? &_overlay : nullptr);
+	const bool top = (&window == overlayWindow());
+	if (top)
+	{
+		_bar.sync(&window);
+		std::ignore = _bar.takeDirty();
+	}
+	window.updateSurface(top ? &_overlay : nullptr, top ? &_bar : nullptr);
+	return true;
+}
+
+void SdlContext::presentOverlayWindow()
+{
+	auto window = overlayWindow();
+	if (window && isConnected())
+		window->updateSurface(&_overlay, &_bar);
+}
+
+bool SdlContext::updateConnectionBar()
+{
+	_bar.sync(isConnected() ? overlayWindow() : nullptr);
+	_bar.tick();
+	if (_bar.takeDirty())
+		presentOverlayWindow();
 	return true;
 }
 
@@ -1110,9 +1132,7 @@ bool SdlContext::showOverlay(bool on)
 		return true;
 
 	/* hidden: present the picture once without it, with a notification if there is one */
-	auto window = overlayWindow();
-	if (window)
-		window->updateSurface(&_overlay);
+	presentOverlayWindow();
 	return true;
 }
 
@@ -1127,7 +1147,7 @@ bool SdlContext::updateOverlay()
 	if (!SDL_GetWindowSizeInPixels(window->window(), &w, &h))
 		return true;
 	if (_overlay.update(w, h, window->rendererName()))
-		window->updateSurface(&_overlay);
+		window->updateSurface(&_overlay, &_bar);
 	return true;
 }
 
@@ -1308,7 +1328,7 @@ void SdlContext::updateNotification()
 	_overlay.setNotification(message);
 	auto overlay = overlayWindow();
 	if (overlay && isConnected())
-		overlay->updateSurface(&_overlay);
+		overlay->updateSurface(&_overlay, &_bar);
 
 	if (message.empty())
 	{
@@ -1948,6 +1968,14 @@ bool SdlContext::handleEvent(const SDL_Event& ev)
 	if ((ev.type >= SDL_EVENT_WINDOW_FIRST) && (ev.type <= SDL_EVENT_WINDOW_LAST))
 	{
 		const auto& wev = ev.window;
+		/* the mouse left the window: it left the connection bar as well */
+		if (isConnected() &&
+		    ((ev.type == SDL_EVENT_WINDOW_MOUSE_LEAVE) || (ev.type == SDL_EVENT_WINDOW_FOCUS_LOST)))
+		{
+			std::ignore = _bar.handleEvent(ev);
+			if (_bar.takeDirty())
+				presentOverlayWindow();
+		}
 		return handleEvent(wev);
 	}
 	switch (ev.type)
@@ -1962,6 +1990,16 @@ bool SdlContext::handleEvent(const SDL_Event& ev)
 
 	if (!isConnected())
 		return true;
+
+	/* what the connection bar takes is not for the remote PC */
+	{
+		_bar.sync(overlayWindow());
+		const bool taken = _bar.handleEvent(ev);
+		if (_bar.takeDirty())
+			presentOverlayWindow();
+		if (taken)
+			return true;
+	}
 
 	switch (ev.type)
 	{

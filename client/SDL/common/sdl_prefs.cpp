@@ -180,6 +180,13 @@ void SdlPref::print_config_file_help(int version)
 	std::cout << "      Default system, which follows the desktop." << std::endl;
 	std::cout << "      One of the strings system, light or dark" << std::endl;
 	std::cout << std::endl;
+	std::cout << "    SDL_ConnectionBar" << std::endl;
+	std::cout << "      The bar at the top of a full screen session, with the name of the PC and"
+	          << std::endl;
+	std::cout << "      buttons to minimize, to leave full screen and to disconnect." << std::endl;
+	std::cout << "      Default true. /floatbar sets where and when it shows." << std::endl;
+	std::cout << "      A boolean true or false" << std::endl;
+	std::cout << std::endl;
 	std::cout << "    SDL_KeyModMask" << std::endl;
 	std::cout << "      Defines the key combination required for SDL client shortcuts."
 	          << std::endl;

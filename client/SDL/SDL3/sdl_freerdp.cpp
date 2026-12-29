@@ -282,6 +282,10 @@ static void sdl_term_handler([[maybe_unused]] int signum, [[maybe_unused]] const
 						if (!sdl->updateOverlay())
 							throw ErrorMsg{ -1, windowEvent.type, "sdl->updateOverlay" };
 						break;
+					case SDL_EVENT_USER_CONNECTION_BAR:
+						if (!sdl->updateConnectionBar())
+							throw ErrorMsg{ -1, windowEvent.type, "sdl->updateConnectionBar" };
+						break;
 					case SDL_EVENT_USER_CREATE_WINDOWS:
 					{
 						auto ctx = static_cast<SdlContext*>(windowEvent.user.data1);

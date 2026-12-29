@@ -1033,6 +1033,10 @@ namespace sdl::launcher
 				     _draft.program);
 				text("program-dir", "Start it in this folder (optional)", _draft.programDirectory);
 
+				heading("Session");
+				check("pin", "Keep the connection bar in place in full screen", _draft.pinBar);
+				checksEnd();
+
 				heading("More options");
 				text("options", "Options of the command line", _draft.options,
 				     "/kbd:layout:0x409 +multitouch /log-level:DEBUG");

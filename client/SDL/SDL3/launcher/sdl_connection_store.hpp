@@ -161,6 +161,7 @@ namespace sdl::launcher
 		bool gatewaySameAccount = true;
 		std::string program;
 		std::string programDirectory;
+		bool pinBar = false;
 		/** More options for the command line of the client, as they are typed there */
 		std::string options;
 

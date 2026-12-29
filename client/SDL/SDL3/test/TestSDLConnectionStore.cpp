@@ -192,20 +192,21 @@ using sdl::launcher::writeRdp;
 	c.security = Connection::SECURITY_NLA;
 	c.graphics = Connection::GRAPHICS_PROGRESSIVE;
 	c.deviceScale = 140;
+	c.pinBar = true;
 	c.folders = Connection::FOLDERS_HOME;
 	c.options = "/kbd:layout:0x409  +multitouch";
 	toLines(c);
 	CHECK(line(c, "freerdp options"));
 	CHECK(line(c, "freerdp options")->value ==
-	      "/cert:tofu /sec:nla /gfx:progressive /scale-device:140 "
+	      "/cert:tofu /sec:nla /gfx:progressive /scale-device:140 /floatbar:sticky:on "
 	      "+home-drive /kbd:layout:0x409 +multitouch");
 	/* the connection type and the visual effects are options as well: see launchOptions */
 	const auto launch = launchOptions(c);
-	CHECK(launch.size() == 14);
+	CHECK(launch.size() == 15);
 	CHECK(launch[0] == "/network:auto");
 	CHECK(launch[1] == "+wallpaper");
 	CHECK(launch[7] == "/cert:tofu");
-	CHECK(launch[13] == "+multitouch");
+	CHECK(launch[14] == "+multitouch");
 
 	/* and read back: the ones with a control go to it, the others stay as they were typed */
 	Connection r;
@@ -215,6 +216,7 @@ using sdl::launcher::writeRdp;
 	CHECK(r.security == Connection::SECURITY_NLA);
 	CHECK(r.graphics == Connection::GRAPHICS_PROGRESSIVE);
 	CHECK(r.deviceScale == 140);
+	CHECK(r.pinBar);
 	CHECK(r.folders == Connection::FOLDERS_HOME);
 	CHECK(r.options == "/kbd:layout:0x409 +multitouch");
 
@@ -394,6 +396,7 @@ struct Parsed
 	b.admin = true;
 	b.gateway = "gw.example.com";
 	b.program = "notepad.exe";
+	b.pinBar = true;
 	b.options = "/timeout:5000";
 	CHECK(store.save(b, error));
 	{
@@ -432,6 +435,7 @@ struct Parsed
 		CHECK(p.flag(FreeRDP_GatewayEnabled));
 		CHECK(std::string(freerdp_settings_get_string(p.settings, FreeRDP_AlternateShell)) ==
 		      "notepad.exe");
+		CHECK((p.number(FreeRDP_Floatbar) & 0x03) == 0x03);
 		CHECK(p.number(FreeRDP_TcpConnectTimeout) == 5000);
 	}
 

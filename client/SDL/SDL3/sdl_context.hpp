@@ -43,6 +43,7 @@
 #include "sdl_input.hpp"
 #include "sdl_pen.hpp"
 #include "sdl_rail.hpp"
+#include "sdl_connection_bar.hpp"
 #include "sdl_overlay.hpp"
 #include "sdl_wheel.hpp"
 
@@ -87,6 +88,8 @@ class SdlContext
 	[[nodiscard]] bool toggleOverlay();
 	[[nodiscard]] bool showOverlay(bool on);
 	[[nodiscard]] bool updateOverlay();
+	/** SDL's thread, on SDL_EVENT_USER_CONNECTION_BAR: the connection bar moves */
+	[[nodiscard]] bool updateConnectionBar();
 
 	[[nodiscard]] bool grabMouse() const;
 	[[nodiscard]] bool toggleGrabMouse();
@@ -363,6 +366,9 @@ class SdlContext
 	std::optional<bool> _connectionDialog;
 	std::optional<bool> _allowScreenSaver;
 	SdlOverlay _overlay{ this };
+	SdlConnectionBar _bar{ this };
+	/** Present the window with the overlay and the connection bar once more */
+	void presentOverlayWindow();
 	std::vector<rdpPointer*> _valid_pointers;
 	bool _credentialsRead = false;
 	SdlWheelAxis _wheelX;

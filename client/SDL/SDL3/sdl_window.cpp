@@ -23,6 +23,8 @@
 
 #include "sdl_window.hpp"
 #include "sdl_utils.hpp"
+#include "dialogs/sdl_ui_painter.hpp"
+#include "sdl_connection_bar.hpp"
 #include "sdl_overlay.hpp"
 #include "sdl_probe_events.hpp"
 
@@ -83,10 +85,10 @@ SdlWindow::SdlWindow(SdlWindow&& other) noexcept
     : _window(other._window), _videoOverlays(std::move(other._videoOverlays)),
       _renderer(other._renderer), _renderTarget(other._renderTarget),
       _gdiTexture(other._gdiTexture), _overlayPainter(std::move(other._overlayPainter)),
-      _gdiTextureW(other._gdiTextureW), _gdiTextureH(other._gdiTextureH),
-      _initialW(other._initialW), _initialH(other._initialH), _displayID(other._displayID),
-      _layoutPosition(other._layoutPosition), _offset_x(other._offset_x),
-      _offset_y(other._offset_y), _monitor(other._monitor)
+      _barPainter(std::move(other._barPainter)), _gdiTextureW(other._gdiTextureW),
+      _gdiTextureH(other._gdiTextureH), _initialW(other._initialW), _initialH(other._initialH),
+      _displayID(other._displayID), _layoutPosition(other._layoutPosition),
+      _offset_x(other._offset_x), _offset_y(other._offset_y), _monitor(other._monitor)
 {
 	other._videoOverlays.clear();
 	other._window = nullptr;
@@ -101,6 +103,7 @@ SdlWindow::~SdlWindow()
 		SDL_DestroyTexture(o.second.texture);
 	/* its text lives in the renderer */
 	_overlayPainter.reset();
+	_barPainter.reset();
 	if (_gdiTexture)
 		SDL_DestroyTexture(_gdiTexture);
 	if (_renderTarget)
@@ -687,7 +690,7 @@ bool SdlWindow::render(const SDL_Rect& srcRect, const SDL_Rect& dstRect)
 	return true;
 }
 
-void SdlWindow::updateSurface(const SdlOverlay* overlay)
+void SdlWindow::updateSurface(const SdlOverlay* overlay, const SdlConnectionBar* bar)
 {
 	if (!_renderer)
 		return;
@@ -703,6 +706,8 @@ void SdlWindow::updateSurface(const SdlOverlay* overlay)
 	/* over the picture, never into it */
 	if (overlay && overlay->drawn())
 		drawOverlay(*overlay);
+	if (bar && bar->drawn())
+		drawConnectionBar(*bar);
 	if (!SDL_RenderPresent(_renderer))
 		return;
 }
@@ -798,6 +803,28 @@ void SdlWindow::drawOverlay(const SdlOverlay& overlay)
 	if (!SDL_GetCurrentRenderOutputSize(_renderer, &w, &h))
 		return;
 	_overlayPainter->draw(overlay, w, h, SDL_GetWindowDisplayScale(_window));
+}
+
+void SdlWindow::drawConnectionBar(const SdlConnectionBar& bar)
+{
+	if (!_barPainter)
+		_barPainter = std::make_unique<sdl::ui::Painter>(_renderer);
+
+	int w = 0;
+	int h = 0;
+	if (!SDL_GetCurrentRenderOutputSize(_renderer, &w, &h))
+		return;
+
+	SDL_BlendMode mode = SDL_BLENDMODE_NONE;
+	Uint8 r = 0;
+	Uint8 g = 0;
+	Uint8 b = 0;
+	Uint8 a = 0;
+	std::ignore = SDL_GetRenderDrawBlendMode(_renderer, &mode);
+	std::ignore = SDL_GetRenderDrawColor(_renderer, &r, &g, &b, &a);
+	bar.draw(*_barPainter, w, h, SDL_GetWindowDisplayScale(_window));
+	std::ignore = SDL_SetRenderDrawBlendMode(_renderer, mode);
+	std::ignore = SDL_SetRenderDrawColor(_renderer, r, g, b, a);
 }
 
 bool SdlWindow::paintResizeFrame(SDL_Surface* surface, SDL_Point off, bool contentChanged,
